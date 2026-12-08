@@ -9,8 +9,8 @@ as the default checkout and synchronize `r_n_d` after integration.
 
 ## Power-board invariants
 
-- D2/GPIO2 is active-low Hall input; D1/GPIO1 is active-high power enable;
-  D0/GPIO0 reads the analog battery divider. Changes must update wiring docs.
+- D2/GPIO4 is active-low Hall input; D1/GPIO3 is active-high power enable;
+  D0/GPIO2 reads the analog battery divider. Changes must update wiring docs.
 - Boot OFF; debounce enabling only; absence cuts on the next loop pass.
   Radio and serial must not block the enabled switch. Preserve watchdog reset.
 - Tests and flashing require disconnected thruster power. Logic tests keep D1 LOW.

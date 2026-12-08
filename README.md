@@ -7,14 +7,15 @@ and broadcasts voltage and power-cut indication to
 
 ## Wiring
 
-D0/D1/D2 here mean **GPIO0/GPIO1/GPIO2**, as numbered on the SuperMini,
-not the differently mapped D pins of a Seeed XIAO.
+The installed board's labels map **D0/D1/D2 to GPIO2/GPIO3/GPIO4**,
+as confirmed on the hardware. D labels are not raw GPIO numbers; other
+ESP32-C3 SuperMini variants may use different labels.
 
 | Signal | Pin | Behavior |
 |---|---|---|
-| A3144 output | D2 / GPIO2 | LOW = magnet present; input pull-up enabled |
-| MOSFET driver enable | D1 / GPIO1 | HIGH = power ON; LOW = OFF |
-| Power-module voltage signal | D0 / GPIO0 / ADC1_CH0 | Divided analog voltage, never battery positive |
+| A3144 output | D2 / GPIO4 | LOW = magnet present; input pull-up enabled |
+| MOSFET driver enable | D1 / GPIO3 | HIGH = power ON; LOW = OFF |
+| Power-module voltage signal | D0 / GPIO2 / ADC1_CH2 | Divided analog voltage, never battery positive |
 | Signal ground | GND | Common with sensor, module and MOSFET driver |
 
 Use a driver suitable for 3.3 V enable logic and the actual thruster current.
@@ -27,10 +28,11 @@ supply specification. Supply it appropriately but pull its **output to 3.3 V**
 (typically 4.7–10 kOhm). Remove/level-shift a breakout's 5 V output pull-up;
 the ESP32 GPIO must not receive 5 V. Check your actual sensor's pinout.
 
-GPIO2 is a [boot strapping pin](https://documentation.espressif.com/esp32-c3_datasheet_en.pdf).
-Qualify cold boots/resets with the magnet present and absent. If holding it
-LOW prevents reliable boot, move the Hall input to a non-strapping GPIO and
-update `include/config.h`; software cannot fix a pre-boot strap conflict.
+The voltage input D0/GPIO2 is a
+[boot strapping pin](https://documentation.espressif.com/esp32-c3_datasheet_en.pdf).
+Qualify cold boots/resets with the divider connected across its operating range.
+Software cannot fix a pre-boot strap conflict. The Hall input D2/GPIO4 is
+not GPIO2.
 
 Check the module's maximum signal voltage before connecting it. Keep D0
 below **2.45 V** for this firmware's measurement range, adding a divider if
