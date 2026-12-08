@@ -37,6 +37,10 @@ code `2` remains reserved for the old sender; the Hall board emits only 0/1.
 Changing the layout requires coordinated firmware changes. Broadcast enqueue
 success does not confirm reception, and this link provides no authentication.
 
+The sender and Hengla receiver set Arduino's cached sleep preference before
+starting WiFi STA, keeping the asynchronous station-start handler awake. Native
+channel/power-save setup errors enter their existing initialization failure paths.
+
 Hengla's [receiver](https://github.com/Compasless/srot-control-board/blob/main/src/drivers/espnow_link.cpp)
 checks minimum packet length and magic, takes a coherent value/time snapshot,
 and expires it after **2000 ms**. Its

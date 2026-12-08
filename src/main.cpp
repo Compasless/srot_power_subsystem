@@ -23,6 +23,8 @@ uint32_t last_log_ms = 0;
 uint32_t adc_mv = 0;
 
 bool startRadio() {
+    // The delayed Arduino STA_START event reapplies this cached sleep setting.
+    WiFi.setSleep(false);
     if (!WiFi.mode(WIFI_STA)) {
         radio_error = ESP_FAIL;
         return false;

@@ -205,6 +205,10 @@ at 4 Hz**, Wi-Fi STA, no AP association, power saving disabled. There is no
 encryption or delivery ACK. Disable any old `second-board` sender on that channel
 to prevent interleaved readings; SROT accepts packets from either sender.
 
+Both sender and Hengla receiver set Arduino's sleep preference before enabling
+STA. The framework's delayed station-start handler therefore keeps modem sleep
+disabled. Radio setup also checks the native channel and power-save calls.
+
 | SROT parameter | Setting |
 |---|---|
 | `PM2_SRC` | 2, thruster Battery 2 from ESP-NOW |
