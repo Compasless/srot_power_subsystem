@@ -11,7 +11,7 @@ constexpr uint32_t HALL_STALE_MS = 20;
 constexpr uint32_t VOLTAGE_SAMPLE_MS = 10;
 constexpr uint32_t VOLTAGE_AVERAGE_MS = 500;
 constexpr uint32_t VOLTAGE_STALE_MS = 1000;
-// shortcut: provisional divider ratio, calibrate against a multimeter before use.
-constexpr float VOLTAGE_DIVIDER_RATIO = 10.1f;
+// Bench calibration: 14.34 V meter / 15.6838 V reported with ratio 10.1.
+constexpr float VOLTAGE_DIVIDER_RATIO = 9.2346f;
 static_assert(VOLTAGE_DIVIDER_RATIO > 0.0f, "Voltage divider ratio must be positive");
 }

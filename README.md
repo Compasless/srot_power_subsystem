@@ -74,9 +74,12 @@ and 11 dB attenuation. Samples every 10 ms are averaged over 500 ms:
 battery volts = average ADC millivolts / 1000 * VOLTAGE_DIVIDER_RATIO
 ```
 
-`include/config.h` starts at a **provisional ratio of 10.1**. The generic module's
-actual ratio is unknown; calibrate before trusting battery protection. A standard
-4S Li-ion pack charges to 16.8 V (4.2 V/cell).
+`include/config.h` uses the installed board's calibrated ratio of **9.2346**.
+With the previous ratio of 10.1, 24 serial samples averaged 15.6838 V while
+the operator's multimeter measured **14.34 V**:
+`10.1 * 14.34 / 15.6838 = 9.2346`. This is a single-point calibration;
+verify at other pack voltages and recalibrate after changing the module/divider.
+A standard 4S Li-ion pack charges to 16.8 V (4.2 V/cell).
 
 1. Measure pack voltage and D0-to-GND voltage with a multimeter.
 2. Set `VOLTAGE_DIVIDER_RATIO = pack_voltage / D0_voltage`, rebuild and flash.
