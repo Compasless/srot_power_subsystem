@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="520" viewBox="0 0 1100 520" role="img" aria-labelledby="title desc">
+  <title id="title">SROT power subsystem in the Compasless ecosystem</title>
+  <desc id="desc">An ESP32-C3 reads a Hall sensor on GPIO4 and battery voltage on GPIO2, and switches a MOSFET on GPIO3. ESP-NOW telemetry flows to Hengla, then to Mongla ROS 2 over USB and Bondor over USB or LoRa. Physical power switching is local.</desc>
+  <defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8" fill="none" stroke="#70dfbd" stroke-width="1.5"/></marker></defs>
+  <rect width="1100" height="520" rx="20" fill="#101c2b"/>
+  <g font-family="Segoe UI,Arial,sans-serif" fill="#e8f2fa">
+    <text x="45" y="55" font-size="15" fill="#70dfbd" letter-spacing="3">COMPASLESS / SROT</text>
+    <text x="45" y="104" font-size="35" font-weight="700">Power stays local. Telemetry joins the stack.</text>
+    <text x="45" y="140" font-size="17" fill="#a9bfce">Magnetic thruster power control · calibrated 4S voltage · existing Hengla MAVLink contract</text>
+    <g stroke="#344c60" fill="#192c3e" stroke-width="1.5">
+      <rect x="45" y="195" width="290" height="150" rx="12"/>
+      <rect x="435" y="195" width="245" height="150" rx="12"/>
+      <rect x="790" y="190" width="265" height="80" rx="12"/>
+      <rect x="790" y="295" width="265" height="80" rx="12"/>
+    </g>
+    <text x="67" y="228" font-size="22" font-weight="700">ESP32-C3 power board</text>
+    <text x="67" y="261" font-size="16" fill="#a9bfce">Hall D2 → GPIO4</text>
+    <text x="67" y="288" font-size="16" fill="#a9bfce">Voltage D0 → GPIO2</text>
+    <text x="67" y="315" font-size="16" fill="#70dfbd">MOSFET D1 ← GPIO3</text>
+    <text x="460" y="233" font-size="23" font-weight="700">SROT / Hengla</text>
+    <text x="460" y="270" font-size="16" fill="#a9bfce">PM2 + kill indication</text>
+    <text x="460" y="299" font-size="16" fill="#a9bfce">Control + software failsafes</text>
+    <text x="812" y="222" font-size="21" font-weight="700">Mongla / ROS 2</text>
+    <text x="812" y="249" font-size="15" fill="#a9bfce">/mongla/thruster_pack + safety</text>
+    <text x="812" y="328" font-size="21" font-weight="700">Bondor / operator</text>
+    <text x="812" y="354" font-size="15" fill="#a9bfce">Battery 2 + telemetry inspection</text>
+    <g stroke="#70dfbd" stroke-width="2" fill="none" marker-end="url(#arrow)">
+      <path d="M335 270 H420"/><path d="M680 235 H776"/><path d="M680 307 H735 V335 H776"/>
+    </g>
+    <text x="343" y="247" font-size="12" fill="#70dfbd">ESP-NOW</text>
+    <text x="344" y="297" font-size="12" fill="#a9bfce">ch 1 · 4 Hz</text>
+    <text x="696" y="215" font-size="12" fill="#70dfbd">USB MAVLink</text>
+    <text x="695" y="361" font-size="12" fill="#70dfbd">USB / LoRa</text>
+    <path d="M45 412 H1055" stroke="#344c60"/>
+    <text x="45" y="453" font-size="20" font-weight="600" fill="#70dfbd">Thruster battery → MOSFET → ESCs → thrusters</text>
+    <text x="45" y="485" font-size="16" fill="#a9bfce">The Hall sensor cuts this power path without depending on ROS, MAVLink, LoRa or ESP-NOW.</text>
+  </g>
+</svg>

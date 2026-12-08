@@ -1,0 +1,120 @@
+#ifdef ARDUINO
+#include <Arduino.h>
+#endif
+#include <unity.h>
+#include "power_logic.h"
+#include "espnow_proto.h"
+
+void setUp() {}
+void tearDown() {}
+
+static void holdMagnet(HallSwitch& hall, uint32_t start) {
+    for (uint32_t elapsed = 0; elapsed <= config::HALL_ON_MS; ++elapsed)
+        hall.update(true, start + elapsed);
+}
+
+void test_boot_and_enable_delay() {
+    HallSwitch hall;
+    TEST_ASSERT_FALSE(hall.power_on);
+    TEST_ASSERT_FALSE(hall.update(false, 0));
+    for (uint32_t now = 1; now <= config::HALL_ON_MS; ++now)
+        TEST_ASSERT_FALSE(hall.update(true, now));
+    TEST_ASSERT_TRUE(hall.update(true, config::HALL_ON_MS + 1));
+}
+
+void test_removal_cuts_immediately_and_recovery_is_filtered() {
+    HallSwitch hall;
+    holdMagnet(hall, 0);
+    TEST_ASSERT_TRUE(hall.power_on);
+    TEST_ASSERT_FALSE(hall.update(false, 51));
+    for (uint32_t now = 52; now < 102; ++now)
+        TEST_ASSERT_FALSE(hall.update(true, now));
+    TEST_ASSERT_TRUE(hall.update(true, 102));
+}
+
+void test_chatter_never_enables() {
+    HallSwitch hall;
+    for (uint32_t now = 0; now < 500; ++now)
+        TEST_ASSERT_FALSE(hall.update(now % 40 != 0, now));
+}
+
+void test_stale_hall_restarts_enable_delay() {
+    HallSwitch hall;
+    holdMagnet(hall, 0);
+    TEST_ASSERT_TRUE(hall.power_on);
+    TEST_ASSERT_FALSE(hall.update(true, 50 + config::HALL_STALE_MS));
+    holdMagnet(hall, 70);
+    TEST_ASSERT_TRUE(hall.power_on);
+}
+
+void test_hall_clock_wrap() {
+    HallSwitch hall;
+    holdMagnet(hall, UINT32_MAX - 20);
+    TEST_ASSERT_TRUE(hall.power_on);
+    TEST_ASSERT_FALSE(hall.update(false, 30));
+}
+
+void test_voltage_average_and_expiry() {
+    VoltageAverage voltage;
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, voltage.reported(0));
+    voltage.add(1500);
+    voltage.add(1700);
+    voltage.finish(UINT32_MAX - 10);
+    TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.6f * config::VOLTAGE_DIVIDER_RATIO,
+                           voltage.reported(10));
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, voltage.reported(989));
+}
+
+void test_bad_voltage_withdraws_until_clean_window() {
+    VoltageAverage voltage;
+    voltage.add(1600);
+    voltage.finish(500);
+    TEST_ASSERT_TRUE(voltage.valid);
+    voltage.add(2450);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, voltage.reported(510));
+    voltage.add(1600);
+    voltage.finish(1000);
+    TEST_ASSERT_FALSE(voltage.valid);
+    voltage.add(1600);
+    voltage.finish(1500);
+    TEST_ASSERT_TRUE(voltage.valid);
+    voltage.add(0);
+    voltage.finish(2000);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, voltage.reported(2000));
+    voltage.finish(2500);
+    TEST_ASSERT_FALSE(voltage.valid);
+}
+
+void test_packet_layout_matches_receiver() {
+    const espnow_from_second_t packet = {ESPNOW_MSG_MAGIC, ESPNOW_KILL_PHYSICAL, 16.0f};
+    const uint8_t expected[] = {0x53, 0x01, 0x00, 0x00, 0x80, 0x41};
+    TEST_ASSERT_EQUAL_MEMORY(expected, &packet, sizeof(expected));
+    TEST_ASSERT_EQUAL_UINT32(6, sizeof(packet));
+}
+
+static int runTests() {
+    UNITY_BEGIN();
+    RUN_TEST(test_boot_and_enable_delay);
+    RUN_TEST(test_removal_cuts_immediately_and_recovery_is_filtered);
+    RUN_TEST(test_chatter_never_enables);
+    RUN_TEST(test_stale_hall_restarts_enable_delay);
+    RUN_TEST(test_hall_clock_wrap);
+    RUN_TEST(test_voltage_average_and_expiry);
+    RUN_TEST(test_bad_voltage_withdraws_until_clean_window);
+    RUN_TEST(test_packet_layout_matches_receiver);
+    return UNITY_END();
+}
+
+#ifdef ARDUINO
+void setup() {
+    digitalWrite(config::POWER_PIN, LOW);
+    pinMode(config::POWER_PIN, OUTPUT);
+    Serial.begin(115200);
+    delay(2000);
+    runTests();
+}
+
+void loop() { delay(1000); }
+#else
+int main() { return runTests(); }
+#endif

@@ -1,0 +1,16 @@
+{
+  "meter_volts": 14.34,
+  "old_ratio": 10.1,
+  "serial_mean_volts": 15.683833333333334,
+  "samples": 24,
+  "minimum": 15.674,
+  "maximum": 15.694,
+  "new_ratio": 9.234605,
+  "applied_ratio": 9.2346,
+  "verification": {
+    "samples": 23,
+    "mean_volts": 14.347565217391304,
+    "minimum": 14.336,
+    "maximum": 14.355
+  }
+}

@@ -1,0 +1,36 @@
+name: Firmware and logic tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install platformio==6.2.0
+      - name: Run the eight logic tests without hardware
+        run: pio test -e native
+      - name: Build ESP32-C3 application
+        run: pio run -e esp32c3
+      - name: Compile the device test image
+        run: pio test -e esp32c3 --without-uploading --without-testing
+      - name: Check the Hengla ESP-NOW header mirror
+        shell: python
+        run: |
+          from pathlib import Path
+          from urllib.request import urlopen
+          url = 'https://raw.githubusercontent.com/Compasless/srot-control-board/main/shared/espnow_proto.h'
+          with urlopen(url, timeout=30) as response:
+              receiver = response.read().replace(b'\r\n', b'\n')
+          sender = Path('shared/espnow_proto.h').read_bytes().replace(b'\r\n', b'\n')
+          assert sender == receiver, 'ESP-NOW header differs from Hengla; coordinate both repos'
