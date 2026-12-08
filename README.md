@@ -215,8 +215,10 @@ to prevent interleaved readings; SROT accepts packets from either sender.
 The receiver's `src/drivers/espnow_link.cpp` checks size/magic and expires
 packets after **2000 ms**. `task_lora_sd.cpp` applies `PM2_VMULT` and publishes
 voltage/freshness and kill indication. Voltage feeds PM2 telemetry,
-arming/low-battery checks and mixer compensation. The kill flag is **display
-only**: the MOSFET cuts power independently of SROT arming/modes. On link loss
+arming/low-battery checks and mixer compensation. Hengla's fresh-kill pre-arm
+check refuses arming when `ARMING_CHECK=1` and the Hall board reports power cut,
+including when the voltage measurement is invalid. The MOSFET cuts power
+independently of SROT arming/modes. On link loss
 SROT clears the stale kill indication; that is not proof of live power.
 Existing receiver tuning survives; verify its low-battery threshold after
 calibrating this sender.

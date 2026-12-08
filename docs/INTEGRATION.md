@@ -128,10 +128,12 @@ extra hop between Mongla and Hengla.
 
 ## Acceptance and boundaries
 
-The independent physical cut remains local even if ROS, MAVLink, LoRa or
-ESP-NOW stops. Hengla's kill flag is indication, not its software arming gate;
-Mongla adds its own host arm gate. Neither telemetry value measures the
-MOSFET drain/current, and restoring power is not a remote arm/disarm operation.
+The local physical cut operates through a loss of ROS, MAVLink, LoRa or ESP-NOW.
+Hengla's fresh-kill pre-arm check refuses arming with `ARMING_CHECK=1` when the
+Hall board reports power cut. Mongla also applies its host arm gate.
+Telemetry reports the commanded MOSFET state. Drain voltage/current require
+independent measurement. Software can remain armed during a physical cut.
+Runtime output inhibition and re-arm latching remain tracked in Hengla issue #41.
 
 The [validation record](VALIDATION.md) lists observed bench results separately
 from the remaining live C3 → Hengla → ROS/Bondor checks. Software-contract
