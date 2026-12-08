@@ -1,4 +1,6 @@
+#ifdef ARDUINO
 #include <Arduino.h>
+#endif
 #include <unity.h>
 #include "power_logic.h"
 #include "espnow_proto.h"
@@ -90,11 +92,7 @@ void test_packet_layout_matches_receiver() {
     TEST_ASSERT_EQUAL_UINT32(6, sizeof(packet));
 }
 
-void setup() {
-    digitalWrite(config::POWER_PIN, LOW);
-    pinMode(config::POWER_PIN, OUTPUT);
-    Serial.begin(115200);
-    delay(2000);
+static int runTests() {
     UNITY_BEGIN();
     RUN_TEST(test_boot_and_enable_delay);
     RUN_TEST(test_removal_cuts_immediately_and_recovery_is_filtered);
@@ -104,7 +102,19 @@ void setup() {
     RUN_TEST(test_voltage_average_and_expiry);
     RUN_TEST(test_bad_voltage_withdraws_until_clean_window);
     RUN_TEST(test_packet_layout_matches_receiver);
-    UNITY_END();
+    return UNITY_END();
+}
+
+#ifdef ARDUINO
+void setup() {
+    digitalWrite(config::POWER_PIN, LOW);
+    pinMode(config::POWER_PIN, OUTPUT);
+    Serial.begin(115200);
+    delay(2000);
+    runTests();
 }
 
 void loop() { delay(1000); }
+#else
+int main() { return runTests(); }
+#endif

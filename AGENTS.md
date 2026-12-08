@@ -4,8 +4,8 @@ This repo owns the ESP32-C3 SuperMini magnetic thruster power switch and
 ESP-NOW voltage sender. Read README.md before changing firmware or wiring.
 
 Run `python tools/srot_repos.py pull` from the parent SROT workbench before
-work. Use a topic branch from current `main` and a PR to `main`; keep `main`
-as the default checkout and synchronize `r_n_d` after integration.
+work. Develop and publish on `main`, the default checkout. The user retired
+`r_n_d`. Contributions to other owners' repositories use pull requests.
 
 ## Power-board invariants
 
@@ -20,8 +20,10 @@ as the default checkout and synchronize `r_n_d` after integration.
   Channel 1, 4 Hz, six bytes; no unilateral protocol changes.
 - Divider ratio requires real multimeter calibration; never reuse raw-count
   scaling. Never feed 5 V signals to the C3.
-- Update README.md with behavior changes. Run the device tests and application
-  build; flash the application again after tests if hardware testing is requested.
+- Update README.md and docs/ with behavior or integration changes. Run the
+  native tests and application build; flash the application again after device
+  tests if hardware testing is requested. Keep an active serial monitor open
+  unless a requested flash needs the port, then reopen it.
 - Use the configured human Git identity, with no AI co-author trailers.
 
 ## Shared invariants (identical in every repo's AGENTS.md)

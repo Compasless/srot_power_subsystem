@@ -1,9 +1,100 @@
-# SROT power subsystem
+# SROT Power Subsystem
 
-ESP32-C3 SuperMini firmware: an A3144 magnetic switch controls thruster power
-through a MOSFET; an analog divider measures the **4S Li-ion thruster battery**
-and broadcasts voltage and power-cut indication to
-[srot-control-board](https://github.com/Compasless/srot-control-board).
+**Local magnetic thruster power control. Calibrated battery telemetry for the SROT stack.**
+
+[![Firmware and logic tests](https://github.com/Compasless/srot_power_subsystem/actions/workflows/firmware.yml/badge.svg)](https://github.com/Compasless/srot_power_subsystem/actions/workflows/firmware.yml)
+
+![The power board switches the thruster pack locally and reports voltage and kill state to Hengla, which serves Mongla ROS 2 and Bondor](docs/media/system.svg)
+
+Firmware for the **ESP32-C3 power distribution board** in the Compasless SROT
+ecosystem. A bare **A3144 Hall sensor** enables thruster power through a MOSFET
+while a magnet is present. An analog power-module divider measures the
+**4S Li-ion thruster battery**, and ESP-NOW carries its calibrated voltage
+and physical power-cut indication to **SROT**, running **Hengla** firmware.
+
+The companion's perception and missions stay in
+[`mongla_ws`](https://github.com/fh1m/mongla_ws), real-time control stays in
+Hengla, and operator tools stay in **Bondor**. The power switch works locally
+without any of those links. It does not generate DShot or replace the ESCs.
+
+## At a glance
+
+| Property | Installed configuration |
+|---|---|
+| Hall input | **D2 = GPIO4**, active LOW |
+| MOSFET enable | **D1 = GPIO3**, active HIGH |
+| Voltage input | **D0 = GPIO2**, ADC1_CH2 |
+| Switching | Boot OFF; 50 ms stable magnet to enable; next absent sample cuts power |
+| Battery sensing | Calibrated millivolts, 10 ms sampling, 500 ms averaging |
+| Divider factor | **9.2346**, measured against a **14.34 V** meter reference |
+| Telemetry | Six-byte ESP-NOW broadcast, **channel 1, 4 Hz** |
+| Diagnostics | Native USB serial, **115200 baud, 4 Hz**, without waiting for a monitor |
+| Companion path | Power board → Hengla → MAVLink → Mongla / Bondor |
+
+**Bench evidence:** eight device logic tests passed, both Hall states were
+captured, the operator confirmed operation, and post-calibration voltage
+averaged **14.3476 V** against the **14.34 V** reference. Live end-to-end
+ROS/Bondor delivery is a separate acceptance check; see the
+[validation record](docs/VALIDATION.md).
+
+## Start here
+
+Clone the default branch, open its `platformio.ini` in VS Code/PlatformIO,
+and use the C3's current serial port:
+
+```bash
+git clone https://github.com/Compasless/srot_power_subsystem.git
+cd srot_power_subsystem
+pio run -e esp32c3
+# Disconnect thruster power before flashing.
+pio run -e esp32c3 -t upload --upload-port COM10
+pio device monitor --port COM10 --baud 115200 --dtr 0 --rts 0
+```
+
+COM10 was the commissioning port, not a required identity. Select the power
+board's port, not Hengla's USB port. GPIO labels vary across C3 boards: use
+the confirmed map below rather than assuming D2 means GPIO2.
+
+| Guide | Contents |
+|---|---|
+| [Wiring](#wiring) | Hall supply/output, MOSFET gate, voltage divider and ground |
+| [Behavior and serial output](#behavior-and-serial-output) | Filtering, boot behavior, watchdog and diagnostics |
+| [Voltage calibration](#voltage-calibration) | Formula, installed factor and recalibration |
+| [Stack integration](docs/INTEGRATION.md) | Hengla ingest, MAVLink, ROS topics, Bondor/LoRa, freshness and arm gates |
+| [Validation record](docs/VALIDATION.md) | Measured results, eight test cases and checks still to run |
+
+## The ecosystem
+
+| Repository | Responsibility |
+|---|---|
+| **srot_power_subsystem** — this repository | Physical magnetic power switch, battery divider, ESP-NOW transmitter |
+| [srot-control-board](https://github.com/Compasless/srot-control-board) | **Hengla** flight controller and RP2350 thruster/RPM co-processor |
+| [srot-ground-station](https://github.com/Compasless/srot-ground-station) | **Bondor** desktop GCS and ESP32-C3 LoRa bridge |
+| [srot-esc-flasher](https://github.com/Compasless/srot-esc-flasher) | Bench ESC programming interface |
+| [srot-esc-firmware](https://github.com/Compasless/srot-esc-firmware) | ESC firmware source and hardware targets |
+| [srot-esc-configurator](https://github.com/Compasless/srot-esc-configurator) | Browser ESC configuration/programming tools |
+| [mongla_ws](https://github.com/fh1m/mongla_ws) | Independent ROS 2 autonomy stack, missions, perception and companion safety gates |
+
+Mongla's existing `/mongla/thruster_pack` and `/mongla/safety` publications
+consume Hengla telemetry. No ROS node opens this power board's diagnostic
+port or receives ESP-NOW directly. Battery 1 remains the electronics pack;
+Battery 2 is the thruster pack. The [integration guide](docs/INTEGRATION.md)
+names the actual source paths and the different freshness windows.
+
+## Repository map
+
+```text
+srot_power_subsystem/
+├── src/main.cpp                 GPIO, ADC, ESP-NOW and nonblocking serial loop
+├── include/config.h             Installed GPIO map, timings and divider factor
+├── include/power_logic.h        Hall qualification and voltage validity/averaging
+├── shared/espnow_proto.h        Mirrored Hengla wire contract
+├── test/test_logic/test_main.cpp Eight cases, shared by native and device runners
+├── platformio.ini               esp32c3 application/device tests and native tests
+├── docs/INTEGRATION.md           Hengla, Mongla, Bondor and ESC-stack boundaries
+├── docs/VALIDATION.md            Bench evidence and acceptance checks
+└── .github/workflows/firmware.yml Builds, tests and protocol-mirror verification
+```
 
 ## Wiring
 
@@ -57,7 +148,7 @@ Failed radio initialization retries every two seconds only while power is OFF.
 USB serial prints at **115200 baud, 4 Hz**:
 
 ```text
-hall=1 magnet=NO power=OFF adc=1584 mV battery=15.998 V voltage=OK radio=UP queued=20 errors=0 err=0
+hall=0 magnet=YES power=ON adc=1554 mV battery=14.348 V voltage=OK radio=UP queued=123 errors=0 err=0
 ```
 
 `hall` is the raw sensor level; `power` is the commanded enable, with no
@@ -98,8 +189,9 @@ biasing if open-wire detection is required. Voltage never overrides Hall control
 
 ## ESP-NOW and SROT setup
 
-`shared/espnow_proto.h` is a byte-for-byte copy from `srot-control-board` at
-`ecf8840`. Preserve the mirror when changing either repository. The existing
+`shared/espnow_proto.h` mirrors the same header in `srot-control-board`.
+CI checks the mirror against Hengla `main` (normalizing line endings).
+Preserve the mirror when changing either repository. The existing
 wire format and receiver firmware are compatible:
 
 | Field | Wire representation |
@@ -137,6 +229,7 @@ the application uses the explicit GPIOs above.
 
 ```console
 pio run -e esp32c3
+pio test -e native
 pio test -e esp32c3 --upload-port COM10 --test-port COM10
 pio run -e esp32c3 -t upload --upload-port COM10
 pio device monitor --port COM10 --baud 115200
@@ -145,6 +238,8 @@ pio device monitor --port COM10 --baud 115200
 Use the C3's current COM port. Disconnect thruster power before testing/flashing.
 Tests keep D1 LOW and exercise virtual inputs; **reflash the application after
 tests**. If uploading cannot connect, hold BOOT, tap RESET, release BOOT, then upload.
+The native tests require a desktop GCC/G++ toolchain and never touch the board.
+CI runs them on Linux and also compiles the ESP32-C3 device test image.
 
 Before connecting thrusters, measure D1: absent magnet -> LOW; held magnet
 for 50 ms -> HIGH; removal -> LOW. Test sensor unplugging, chatter, both boot
@@ -156,6 +251,8 @@ electrical switching, calibration or receiver delivery.
 
 This is the sixth independent SROT checkout, visible in the workbench as
 `repos/srot_power_subsystem`. Run `python tools/srot_repos.py pull` from the
-workbench first. Start topic branches from current `main` and submit PRs to
-`main`; keep `main` as the default checkout and `r_n_d` for coordinated
-experiments, syncing it after integration.
+workbench first. Develop and publish on `main`, which is the default checkout.
+The user retired `r_n_d`. Contributions to independently owned projects such
+as `mongla_ws` go through a fork and a PR to their `main`; their maintainers
+review and merge them. Preserve the shared wire contract and describe any
+cross-repository impact in the commit and integration documentation.
