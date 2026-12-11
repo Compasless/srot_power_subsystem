@@ -217,7 +217,7 @@ to prevent interleaved readings; SROT accepts packets from either sender.
 
 Fresh hull pressure uses a separate versioned four-byte frame about once per
 second. Older SROT firmware ignores it. Updated SROT shows absolute pressure
-to 0.1 hPa in a rounded badge between SROT and the electronics voltage, or
+to 0.1 kPa in a rounded badge between SROT and the electronics voltage, or
 `P --` after 2.5 seconds without a valid packet. No pressure reading is required
 to use the power switch or the flight controller.
 
