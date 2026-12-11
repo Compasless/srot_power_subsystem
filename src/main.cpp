@@ -6,6 +6,7 @@
 #include "config.h"
 #include "power_logic.h"
 #include "espnow_proto.h"
+#include "hull_pressure.h"
 
 namespace {
 HallSwitch hall;
@@ -19,6 +20,7 @@ uint32_t last_radio_ms = 0;
 uint32_t last_sample_ms = 0;
 uint32_t last_average_ms = 0;
 uint32_t last_tx_ms = 0;
+uint32_t last_pressure_tx_ms = 0;
 uint32_t last_log_ms = 0;
 uint32_t adc_mv = 0;
 
@@ -46,14 +48,17 @@ bool startRadio() {
 }
 
 void printStatus(uint32_t now, int hall_level) {
-    char line[192];
+    char line[224];
+    const unsigned pressure = hull_pressure::current();
+    char hull[16] = "--";
+    if (pressure) snprintf(hull, sizeof(hull), "%u.%u", pressure / 10, pressure % 10);
     const int length = snprintf(line, sizeof(line),
-        "hall=%d magnet=%s power=%s adc=%lu mV battery=%.3f V voltage=%s radio=%s queued=%lu errors=%lu err=%ld\n",
+        "hall=%d magnet=%s power=%s adc=%lu mV battery=%.3f V voltage=%s radio=%s queued=%lu errors=%lu err=%ld hull=%s hPa\n",
         hall_level, hall.magnet ? "YES" : "NO", hall.power_on ? "ON" : "OFF",
         static_cast<unsigned long>(adc_mv), voltage.reported(now),
         voltage.reported(now) > 0.0f ? "OK" : "INVALID",
         radio_ready ? "UP" : "DOWN", static_cast<unsigned long>(tx_queued),
-        static_cast<unsigned long>(tx_errors), static_cast<long>(radio_error));
+        static_cast<unsigned long>(tx_errors), static_cast<long>(radio_error), hull);
     // A disconnected or slow USB monitor must never hold the power-switch loop.
     if (length > 0 && length < static_cast<int>(sizeof(line)) &&
         Serial.availableForWrite() >= length) {
@@ -77,6 +82,7 @@ void setup() {
     ESP_ERROR_CHECK(esp_task_wdt_init(1, true));
     ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
     last_radio_ms = last_sample_ms = last_average_ms = last_tx_ms = last_log_ms = millis();
+    hull_pressure::start();
 }
 
 void loop() {
@@ -113,6 +119,17 @@ void loop() {
                 reinterpret_cast<const uint8_t*>(&packet), sizeof(packet));
             if (radio_error == ESP_OK) ++tx_queued;
             else ++tx_errors;
+        }
+    } else if (radio_ready && now - last_pressure_tx_ms >= 1000 && now - last_tx_ms >= 100) {
+        // Send optional data between power frames. The power frame always has priority.
+        last_pressure_tx_ms = now;
+        const uint16_t pressure = hull_pressure::current();
+        if (pressure) {
+            const espnow_hull_pressure_t packet = {
+                ESPNOW_HULL_PRESSURE_MAGIC, ESPNOW_HULL_PRESSURE_VERSION, pressure
+            };
+            (void)esp_now_send(broadcast_mac, reinterpret_cast<const uint8_t*>(&packet),
+                               sizeof(packet));
         }
     }
     if (now - last_log_ms >= 250) {

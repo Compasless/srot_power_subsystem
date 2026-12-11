@@ -20,10 +20,8 @@
 //    * the low-thruster-battery failsafe (FS_BAT_*).
 //  Both are inert until these packets arrive.
 //
-//  CHANGING THIS STRUCT means reflashing BOTH boards. There is no version byte and
-//  no CRC — a size mismatch is rejected by the receiver's length check, but a
-//  same-size field reshuffle would be silently misread. Add fields at the END and
-//  bump nothing else, or accept the dual reflash.
+//  Keep the legacy six-byte power frame unchanged. Optional hull pressure uses
+//  its own shorter, versioned frame, ignored by older receivers.
 // =============================================================================
 
 #include <stdint.h>
@@ -45,20 +43,32 @@
 #define ESPNOW_KILL_PHYSICAL      1
 #define ESPNOW_KILL_ENCODER_FAULT 2
 
+#define ESPNOW_HULL_PRESSURE_MAGIC   0x48   // 'H'
+#define ESPNOW_HULL_PRESSURE_VERSION 1
+#define ESPNOW_HULL_PRESSURE_MIN    3000   // 300.0 hPa
+#define ESPNOW_HULL_PRESSURE_MAX   11000   // 1100.0 hPa
+#define ESPNOW_HULL_PRESSURE_STALE_MS 2500
+
 #pragma pack(push, 1)
 typedef struct {
     uint8_t magic;          // ESPNOW_MSG_MAGIC
     uint8_t thruster_kill;  // 0 live, 1 physical OFF, 2 encoder fault (power cut)
     float   aux_voltage;    // THRUSTER pack voltage, volts
 } espnow_from_second_t;     // 6 bytes
+
+typedef struct {
+    uint8_t magic;          // ESPNOW_HULL_PRESSURE_MAGIC
+    uint8_t version;        // ESPNOW_HULL_PRESSURE_VERSION
+    uint16_t pressure_dhpa; // Little endian, 0.1 hPa per count, absolute
+} espnow_hull_pressure_t;   // 4 bytes
 #pragma pack(pop)
 
 // thruster_kill polarity: ANY nonzero means "power removed". Value 2 adds an
 // encoder-fault reason without changing the size or existing kill semantics. The
-// control board treats this as INDICATION ONLY (OLED, the KILL telemetry value and a
-// LoRa flag) — it does not gate thrust — so an inverted sense misreports but cannot
-// cause or prevent a stop. Verify it on the bench before trusting the indicator.
+// control board treats a fresh nonzero state as an output inhibit and refuses ordinary
+// arming when the source is unknown. The physical switch remains the independent power cut.
 
 #ifdef __cplusplus
 static_assert(sizeof(espnow_from_second_t) == 6, "espnow packet must stay 6 bytes");
+static_assert(sizeof(espnow_hull_pressure_t) == 4, "unexpected hull pressure packet layout");
 #endif

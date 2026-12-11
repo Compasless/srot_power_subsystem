@@ -4,6 +4,7 @@
 #include <unity.h>
 #include "power_logic.h"
 #include "espnow_proto.h"
+#include "bme280_compensation.h"
 
 void setUp() {}
 void tearDown() {}
@@ -92,6 +93,27 @@ void test_packet_layout_matches_receiver() {
     TEST_ASSERT_EQUAL_UINT32(6, sizeof(packet));
 }
 
+void test_hull_pressure_packet_is_distinct_from_power() {
+    const espnow_hull_pressure_t packet = {
+        ESPNOW_HULL_PRESSURE_MAGIC, ESPNOW_HULL_PRESSURE_VERSION, 10132
+    };
+    const uint8_t expected[] = {0x48, 0x01, 0x94, 0x27};
+    TEST_ASSERT_EQUAL_UINT32(sizeof(expected), sizeof(packet));
+    TEST_ASSERT_EQUAL_MEMORY(expected, &packet, sizeof(expected));
+}
+
+void test_bme280_compensates_and_rejects_invalid_readings() {
+    const hull_pressure::Calibration reference = {
+        27504, 26435, -1000, 36477, -10685, 3024, 2855, 140, -7, 15500, -14600, 6000
+    };
+    // Bosch's example pressure is about 100653 Pa.
+    TEST_ASSERT_EQUAL_UINT16(10065, hull_pressure::compensate(reference, 415148, 519888));
+    TEST_ASSERT_EQUAL_UINT16(0, hull_pressure::compensate(reference, 0x80000, 519888));
+    TEST_ASSERT_EQUAL_UINT16(0, hull_pressure::compensate(reference, 415148, 0x80000));
+    TEST_ASSERT_EQUAL_UINT16(0, hull_pressure::compensate(reference, 100000, 519888));
+    TEST_ASSERT_EQUAL_UINT16(0, hull_pressure::compensate({}, 415148, 519888));
+}
+
 static int runTests() {
     UNITY_BEGIN();
     RUN_TEST(test_boot_and_enable_delay);
@@ -102,6 +124,8 @@ static int runTests() {
     RUN_TEST(test_voltage_average_and_expiry);
     RUN_TEST(test_bad_voltage_withdraws_until_clean_window);
     RUN_TEST(test_packet_layout_matches_receiver);
+    RUN_TEST(test_hull_pressure_packet_is_distinct_from_power);
+    RUN_TEST(test_bme280_compensates_and_rejects_invalid_readings);
     return UNITY_END();
 }
 

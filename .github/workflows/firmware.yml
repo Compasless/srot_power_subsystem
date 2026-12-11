@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install platformio==6.2.0
-      - name: Run the eight logic tests without hardware
+      - name: Run logic tests without hardware
         run: pio test -e native
       - name: Build ESP32-C3 application
         run: pio run -e esp32c3

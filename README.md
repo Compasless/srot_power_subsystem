@@ -27,7 +27,7 @@ without any of those links. It does not generate DShot or replace the ESCs.
 | Switching | Boot OFF; 50 ms stable magnet to enable; next absent sample cuts power |
 | Battery sensing | Calibrated millivolts, 10 ms sampling, 500 ms averaging |
 | Divider factor | **9.2346**, measured against a **14.34 V** meter reference |
-| Telemetry | Six-byte ESP-NOW broadcast, **channel 1, 4 Hz** |
+| Telemetry | ESP-NOW channel 1, power frames at 4 Hz, optional hull pressure at 1 Hz |
 | Diagnostics | Native USB serial, **115200 baud, 4 Hz**, without waiting for a monitor |
 | Companion path | Power board → Hengla → MAVLink → Mongla / Bondor |
 
@@ -89,7 +89,7 @@ srot_power_subsystem/
 ├── include/config.h             Installed GPIO map, timings and divider factor
 ├── include/power_logic.h        Hall qualification and voltage validity/averaging
 ├── shared/espnow_proto.h        Mirrored Hengla wire contract
-├── test/test_logic/test_main.cpp Eight cases, shared by native and device runners
+├── test/test_logic/test_main.cpp Logic and wire checks shared by native and device runners
 ├── platformio.ini               esp32c3 application/device tests and native tests
 ├── docs/INTEGRATION.md           Hengla, Mongla, Bondor and ESC-stack boundaries
 ├── docs/VALIDATION.md            Bench evidence and acceptance checks
@@ -107,7 +107,14 @@ ESP32-C3 SuperMini variants may use different labels.
 | A3144 output | D2 / GPIO4 | LOW = magnet present; input pull-up enabled |
 | MOSFET driver enable | D1 / GPIO3 | HIGH = power ON; LOW = OFF |
 | Power-module voltage signal | D0 / GPIO2 / ADC1_CH2 | Divided analog voltage, never battery positive |
+| BME280 SDA / SCL (optional) | GPIO8 / GPIO9 | Generic ESP32-C3 I²C, 100 kHz, 3.3 V pull-ups |
+| BME280 power (optional) | 3.3 V / GND | Common ground. I²C addresses 0x76 and 0x77 are probed. |
 | Signal ground | GND | Common with sensor, module and MOSFET driver |
+
+The BME280 pressure port measures the air inside the hull. If the breakout
+exposes CSB, pull it up to 3.3 V for I²C. GPIO8 and GPIO9 are boot strapping
+pins. Use pull-ups to 3.3 V and keep external hardware from holding either
+line low during a normal reset.
 
 Use a driver suitable for 3.3 V enable logic and the actual thruster current.
 Fit a physical gate/enable **pulldown** (typically 10 kOhm) to keep power OFF
@@ -148,13 +155,16 @@ Failed radio initialization retries every two seconds only while power is OFF.
 USB serial prints at **115200 baud, 4 Hz**:
 
 ```text
-hall=0 magnet=YES power=ON adc=1554 mV battery=14.348 V voltage=OK radio=UP queued=123 errors=0 err=0
+hall=0 magnet=YES power=ON adc=1554 mV battery=14.348 V voltage=OK radio=UP queued=123 errors=0 err=0 hull=1013.2 hPa
 ```
 
 `hall` is the raw sensor level; `power` is the commanded enable, with no
 MOSFET feedback. `queued` counts accepted broadcast submissions, **not SROT
 reception**; `err` is the latest ESP-IDF radio result. USB output never waits
 for a monitor; lines are dropped if the output buffer is full.
+The BME280 reports absolute hull pressure in hPa. A missing sensor or invalid
+reading shows `hull=-- hPa`. Sensor I²C and retries run in a separate,
+lower-priority task. The Hall loop does not wait for pressure.
 
 ## Voltage calibration
 
@@ -204,6 +214,12 @@ The packed **6-byte** frame broadcasts to `FF:FF:FF:FF:FF:FF` on **channel 1
 at 4 Hz**, Wi-Fi STA, no AP association, power saving disabled. There is no
 encryption or delivery ACK. Disable any old `second-board` sender on that channel
 to prevent interleaved readings; SROT accepts packets from either sender.
+
+Fresh hull pressure uses a separate versioned four-byte frame about once per
+second. Older SROT firmware ignores it. Updated SROT shows absolute pressure
+to 0.1 hPa in a rounded badge between SROT and the electronics voltage, or
+`P --` after 2.5 seconds without a valid packet. No pressure reading is required
+to use the power switch or the flight controller.
 
 Both sender and Hengla receiver set Arduino's sleep preference before enabling
 STA. The framework's delayed station-start handler therefore keeps modem sleep

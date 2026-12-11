@@ -5,6 +5,8 @@ namespace config {
 constexpr uint8_t HALL_PIN = 4;       // Board D2, active LOW: magnet present.
 constexpr uint8_t POWER_PIN = 3;      // Board D1, active HIGH: thruster power enabled.
 constexpr uint8_t VOLTAGE_PIN = 2;    // Board D0, ADC1_CH2: analog divider output.
+constexpr uint8_t HULL_SDA_PIN = 8;   // Generic ESP32-C3 I2C SDA.
+constexpr uint8_t HULL_SCL_PIN = 9;   // Generic ESP32-C3 I2C SCL.
 constexpr uint8_t ESPNOW_CHANNEL = 1;
 constexpr uint32_t HALL_ON_MS = 50;
 constexpr uint32_t HALL_STALE_MS = 20;

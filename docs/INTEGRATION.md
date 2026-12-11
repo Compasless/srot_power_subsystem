@@ -37,6 +37,14 @@ code `2` remains reserved for the old sender; the Hall board emits only 0/1.
 Changing the layout requires coordinated firmware changes. Broadcast enqueue
 success does not confirm reception, and this link provides no authentication.
 
+The optional BME280 uses a second frame on the same channel at about 1 Hz.
+Its four bytes are magic `0x48`, version `1`, and a little-endian uint16
+absolute pressure in tenths of a hPa (3000–11000). The sender omits this
+frame when pressure is unavailable. It cannot refresh the six-byte power
+frame's receiver timeout. The OLED alone consumes it and hides the reading
+after 2.5 seconds without a valid pressure frame. Deploy either firmware
+first. Both must support the pressure frame for a reading to appear.
+
 The sender and Hengla receiver set Arduino's cached sleep preference before
 starting WiFi STA, keeping the asynchronous station-start handler awake. Native
 channel/power-save setup errors enter their existing initialization failure paths.
