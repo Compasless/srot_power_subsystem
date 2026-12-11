@@ -216,10 +216,13 @@ encryption or delivery ACK. Disable any old `second-board` sender on that channe
 to prevent interleaved readings; SROT accepts packets from either sender.
 
 Fresh hull pressure uses a separate versioned four-byte frame about once per
-second. Older SROT firmware ignores it. Updated SROT shows absolute pressure
-to 0.1 kPa in a rounded badge between SROT and the electronics voltage, or
-`P --` after 2.5 seconds without a valid packet. No pressure reading is required
-to use the power switch or the flight controller.
+second. Older SROT firmware ignores it. SROT's rounded badge between the
+title and the electronics voltage shows gauge pressure to 0.1 kPa relative
+to a saved open-hull reference. Set `HULL_REF_KPA=-1` in Bondor while
+disarmed with the hull vented to take a fresh zero. The C3's USB log still
+shows absolute pressure in hPa. The badge shows `P --` after 2.5 seconds
+without a valid packet. No pressure reading is required to use the power
+switch or the flight controller.
 
 Both sender and Hengla receiver set Arduino's sleep preference before enabling
 STA. The framework's delayed station-start handler therefore keeps modem sleep
