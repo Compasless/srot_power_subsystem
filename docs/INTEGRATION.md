@@ -4,6 +4,16 @@ The power board performs the physical thruster power cut locally. Its
 ESP-NOW output feeds the existing Hengla telemetry path; the companion and
 Bondor consume MAVLink from Hengla, not ESP-NOW from this board.
 
+## Mongla frame identification
+
+Hengla and Bondor use `mongla` for the seven-output vehicle with
+`FRAME_CLASS=4`. Confirm `FRAME_ACT=4` on Hengla after reboot. The older
+`mongla7` layout is class 3 and uses a different output order.
+
+The power board switches the common thruster supply. It does not select a
+frame or assign motor numbers. The frame rename requires no power-board
+firmware change, calibration reset or change to either ESP-NOW packet.
+
 ## Ownership and links
 
 | Component | Owns | Repository |
