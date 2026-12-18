@@ -21,6 +21,7 @@ constexpr uint32_t FRESH_MS = 1000;
 portMUX_TYPE sample_mux = portMUX_INITIALIZER_UNLOCKED;
 struct Sample {
     uint16_t pressure = 0;  // Zero is the invalid sentinel.
+    int16_t temp_cdeg = 0;
     uint32_t stamp_ms = 0;
 };
 Sample latest;
@@ -71,13 +72,13 @@ uint32_t rawValue(const uint8_t* bytes) {
     return (uint32_t(bytes[0]) << 12) | (uint32_t(bytes[1]) << 4) | (bytes[2] >> 4);
 }
 
-uint16_t takeSample(uint8_t address, const Calibration& calibration) {
+uint16_t takeSample(uint8_t address, const Calibration& calibration, int16_t& temp_cdeg) {
     if (!writeRegister(address, REG_CTRL_MEAS, FORCED_SAMPLE)) return 0;
     delay(35);  // Beyond the Bosch maximum conversion time at these oversampling settings.
     uint8_t status = 0, bytes[6];
     if (!readRegisters(address, REG_STATUS, &status, 1) || (status & STATUS_BUSY) ||
         !readRegisters(address, REG_PRESSURE, bytes, sizeof(bytes))) return 0;
-    return compensate(calibration, rawValue(bytes), rawValue(bytes + 3));
+    return compensate(calibration, rawValue(bytes), rawValue(bytes + 3), &temp_cdeg);
 }
 
 void pressureTask(void*) {
@@ -93,10 +94,12 @@ void pressureTask(void*) {
             if (identify(0x76, calibration)) address = 0x76;
             else if (identify(0x77, calibration)) address = 0x77;
         }
-        const uint16_t pressure = address ? takeSample(address, calibration) : 0;
+        int16_t temp_cdeg = 0;
+        const uint16_t pressure = address ? takeSample(address, calibration, temp_cdeg) : 0;
         const uint32_t now = millis();
         portENTER_CRITICAL(&sample_mux);
         latest.pressure = pressure;
+        latest.temp_cdeg = temp_cdeg;
         latest.stamp_ms = now;
         portEXIT_CRITICAL(&sample_mux);
         if (!pressure) address = 0;
@@ -111,6 +114,13 @@ uint16_t current() {
     const Sample sample = latest;
     portEXIT_CRITICAL(&sample_mux);
     return millis() - sample.stamp_ms < FRESH_MS ? sample.pressure : 0;
+}
+
+int16_t temperature() {
+    portENTER_CRITICAL(&sample_mux);
+    const int16_t t = latest.temp_cdeg;
+    portEXIT_CRITICAL(&sample_mux);
+    return t;
 }
 
 void start() {

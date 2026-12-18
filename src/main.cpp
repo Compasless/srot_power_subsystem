@@ -130,6 +130,12 @@ void loop() {
             };
             (void)esp_now_send(broadcast_mac, reinterpret_cast<const uint8_t*>(&packet),
                                sizeof(packet));
+            // The same sample's temperature, right behind it: the two are read together.
+            const espnow_hull_temp_t temp = {
+                ESPNOW_HULL_TEMP_MAGIC, ESPNOW_HULL_TEMP_VERSION, hull_pressure::temperature()
+            };
+            (void)esp_now_send(broadcast_mac, reinterpret_cast<const uint8_t*>(&temp),
+                               sizeof(temp));
         }
     }
     if (now - last_log_ms >= 250) {
