@@ -108,6 +108,13 @@ void test_bme280_compensates_and_rejects_invalid_readings() {
     };
     // Bosch's example pressure is about 100653 Pa.
     TEST_ASSERT_EQUAL_UINT16(10065, hull_pressure::compensate(reference, 415148, 519888));
+    // Bosch's worked example: 25.08 C.
+    int16_t temp_cdeg = -1;
+    TEST_ASSERT_EQUAL_UINT16(10065, hull_pressure::compensate(reference, 415148, 519888, &temp_cdeg));
+    TEST_ASSERT_EQUAL_INT16(2508, temp_cdeg);
+    int16_t untouched = -1;
+    TEST_ASSERT_EQUAL_UINT16(0, hull_pressure::compensate(reference, 0x80000, 519888, &untouched));
+    TEST_ASSERT_EQUAL_INT16(-1, untouched);
     TEST_ASSERT_EQUAL_UINT16(0, hull_pressure::compensate(reference, 0x80000, 519888));
     TEST_ASSERT_EQUAL_UINT16(0, hull_pressure::compensate(reference, 415148, 0x80000));
     TEST_ASSERT_EQUAL_UINT16(0, hull_pressure::compensate(reference, 100000, 519888));

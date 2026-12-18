@@ -14,8 +14,10 @@ struct Calibration {
 
 // Bosch BME280 datasheet, Appendix A, floating-point compensation.
 // Reject invalid or out-of-range readings instead of returning an endpoint.
+// temp_cdeg, when given, receives the air temperature in 0.01 C for any reading
+// that passes; it is left alone for one that does not.
 inline uint16_t compensate(const Calibration& c, uint32_t raw_pressure,
-                           uint32_t raw_temperature) {
+                           uint32_t raw_temperature, int16_t* temp_cdeg = nullptr) {
     if (c.t1 == 0 || c.t1 == 0xffff || c.p1 == 0 || c.p1 == 0xffff ||
         raw_pressure == 0 || raw_pressure == 0x80000 || raw_pressure >= 0xfffff ||
         raw_temperature == 0 || raw_temperature == 0x80000 || raw_temperature >= 0xfffff) return 0;
@@ -37,6 +39,7 @@ inline uint16_t compensate(const Calibration& c, uint32_t raw_pressure,
     const double tenths_hpa = corrected_pa / 10.0;
     if (!(tenths_hpa >= ESPNOW_HULL_PRESSURE_MIN &&
           tenths_hpa <= ESPNOW_HULL_PRESSURE_MAX)) return 0;
+    if (temp_cdeg) *temp_cdeg = static_cast<int16_t>(temperature * 100.0 + (temperature >= 0 ? 0.5 : -0.5));
     return static_cast<uint16_t>(tenths_hpa + 0.5);
 }
 
