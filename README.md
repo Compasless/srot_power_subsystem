@@ -4,7 +4,7 @@
 
 [![Firmware and logic tests](https://github.com/Compasless/srot_power_subsystem/actions/workflows/firmware.yml/badge.svg)](https://github.com/Compasless/srot_power_subsystem/actions/workflows/firmware.yml)
 
-![The power board switches the thruster pack locally and reports voltage and kill state to Hengla, which serves Mongla ROS 2 and Bondor](docs/media/system.svg)
+![The power board switches the thruster pack locally and reports voltage and kill state to Hengla, which serves Arati ROS 2 and Bondor](docs/media/system.svg)
 
 Firmware for the **ESP32-C3 power distribution board** in the Compasless SROT
 ecosystem. A bare **A3144 Hall sensor** enables thruster power through a MOSFET
@@ -13,7 +13,7 @@ while a magnet is present. An analog power-module divider measures the
 and physical power-cut indication to **SROT**, running **Hengla** firmware.
 
 The companion's perception and missions stay in
-[`mongla_ws`](https://github.com/fh1m/mongla_ws), real-time control stays in
+[`arati_ws`](https://github.com/Compasless/arati_ws), real-time control stays in
 Hengla, and operator tools stay in **Bondor**. The power switch works locally
 without any of those links. It does not generate DShot or replace the ESCs.
 
@@ -29,7 +29,7 @@ without any of those links. It does not generate DShot or replace the ESCs.
 | Divider factor | **9.2346**, measured against a **14.34 V** meter reference |
 | Telemetry | ESP-NOW channel 1, power frames at 4 Hz, optional hull pressure at 1 Hz |
 | Diagnostics | Native USB serial, **115200 baud, 4 Hz**, without waiting for a monitor |
-| Companion path | Power board → Hengla → MAVLink → Mongla / Bondor |
+| Companion path | Power board → Hengla → MAVLink → Arati / Bondor |
 
 **Bench evidence:** eight device logic tests passed, both Hall states were
 captured, the operator confirmed operation, and post-calibration voltage
@@ -73,9 +73,9 @@ the confirmed map below rather than assuming D2 means GPIO2.
 | [srot-esc-flasher](https://github.com/Compasless/srot-esc-flasher) | Bench ESC programming interface |
 | [srot-esc-firmware](https://github.com/Compasless/srot-esc-firmware) | ESC firmware source and hardware targets |
 | [srot-esc-configurator](https://github.com/Compasless/srot-esc-configurator) | Browser ESC configuration/programming tools |
-| [mongla_ws](https://github.com/fh1m/mongla_ws) | Independent ROS 2 autonomy stack, missions, perception and companion safety gates |
+| [arati_ws](https://github.com/Compasless/arati_ws) | Independent ROS 2 autonomy stack, missions, perception and companion safety gates |
 
-Mongla's existing `/mongla/thruster_pack` and `/mongla/safety` publications
+Arati's existing `/arati/thruster_pack` and `/arati/safety` publications
 consume Hengla telemetry. No ROS node opens this power board's diagnostic
 port or receives ESP-NOW directly. Battery 1 remains the electronics pack;
 Battery 2 is the thruster pack. The [integration guide](docs/INTEGRATION.md)
@@ -91,7 +91,7 @@ srot_power_subsystem/
 ├── shared/espnow_proto.h        Mirrored Hengla wire contract
 ├── test/test_logic/test_main.cpp Logic and wire checks shared by native and device runners
 ├── platformio.ini               esp32c3 application/device tests and native tests
-├── docs/INTEGRATION.md           Hengla, Mongla, Bondor and ESC-stack boundaries
+├── docs/INTEGRATION.md           Hengla, Arati, Bondor and ESC-stack boundaries
 ├── docs/VALIDATION.md            Bench evidence and acceptance checks
 └── .github/workflows/firmware.yml Builds, tests and protocol-mirror verification
 ```
@@ -278,6 +278,6 @@ This is the sixth independent SROT checkout, visible in the workbench as
 `repos/srot_power_subsystem`. Run `python tools/srot_repos.py pull` from the
 workbench first. Develop and publish on `main`, which is the default checkout.
 The user retired `r_n_d`. Contributions to independently owned projects such
-as `mongla_ws` go through a fork and a PR to their `main`; their maintainers
+as `arati_ws` go through a fork and a PR to their `main`; their maintainers
 review and merge them. Preserve the shared wire contract and describe any
 cross-repository impact in the commit and integration documentation.
