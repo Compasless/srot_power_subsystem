@@ -4,11 +4,11 @@ The power board performs the physical thruster power cut locally. Its
 ESP-NOW output feeds the existing Hengla telemetry path; the companion and
 Bondor consume MAVLink from Hengla, not ESP-NOW from this board.
 
-## Mongla frame identification
+## Arati frame identification
 
-Hengla and Bondor use `mongla` for the seven-output vehicle with
+Hengla and Bondor use `arati` for the seven-output vehicle with
 `FRAME_CLASS=4`. Confirm `FRAME_ACT=4` on Hengla after reboot. The older
-`mongla7` layout is class 3 and uses a different output order.
+`arati7` layout is class 3 and uses a different output order.
 
 The power board switches the common thruster supply. It does not select a
 frame or assign motor numbers. The frame rename requires no power-board
@@ -25,7 +25,7 @@ firmware change, calibration reset or change to either ESP-NOW packet.
 | ESC flasher | Bench programming interface | [srot-esc-flasher](https://github.com/Compasless/srot-esc-flasher) |
 | ESC firmware | ESC source and supported hardware targets | [srot-esc-firmware](https://github.com/Compasless/srot-esc-firmware) |
 | ESC configurator | Browser configuration/programming UI | [srot-esc-configurator](https://github.com/Compasless/srot-esc-configurator) |
-| ROS 2 companion | Perception, missions, operator safety gates, ROS publication | [mongla_ws](https://github.com/fh1m/mongla_ws) |
+| ROS 2 companion | Perception, missions, operator safety gates, ROS publication | [arati_ws](https://github.com/Compasless/arati_ws) |
 
 The power board does not replace the Pico's DShot link or any ESC tooling.
 Do not run the legacy AS5600 `second-board` sender alongside it: Hengla's
@@ -79,7 +79,7 @@ project changes no parameter units, defaults version, motion command numbers
 or existing tuning. A changed voltage calibration can affect when the
 configured low-battery guard fires, so verify it after calibration.
 
-## Direct USB to mongla_ws
+## Direct USB to arati_ws
 
 Hengla's [MAVLink publisher](https://github.com/Compasless/srot-control-board/blob/main/src/comms/mav_stream.cpp)
 sends `BATTERY_STATUS` id **0** for the electronics battery and id **1** for
@@ -93,22 +93,22 @@ claim encoder diagnosis.
 The companion connects to **Hengla's USB**, MAVLink 2 at **115200**, board
 sysid/compid **1/1**. The C3 USB port is for its own flashing/diagnostics;
 it is not the ROS flight-controller port. Keep one owner of the Hengla serial
-port; Mongla's `auv_manager_node` owns its reader and heartbeat.
+port; Arati's `auv_manager_node` owns its reader and heartbeat.
 
-The existing [Mongla telemetry adapter](https://github.com/fh1m/mongla_ws/blob/main/src/mongla_control/mongla_control/fc/srot_telemetry.py)
+The existing [Arati telemetry adapter](https://github.com/Compasless/arati_ws/blob/main/src/arati_control/arati_control/fc/srot_telemetry.py)
 already de-multiplexes battery ids. `SrotFC.telemetry().thruster_voltage` is
 PM2; `battery_voltage` is PM1. `get_batteries()` uses a **5 s host cache** by
 default, in addition to the board's timeout. It reports an unseen/expired
 thruster battery as absent. Do not interpret a missing value as 0 V or power ON.
 
-| Mongla surface | Meaning |
+| Arati surface | Meaning |
 |---|---|
-| `/mongla/thruster_pack` (`sensor_msgs/msg/BatteryState`) | Thruster volts; `present=false` and NaN voltage when unavailable |
-| `/mongla/safety` (`mongla_interfaces/msg/MonglaSafety`) | `kill_switch`: UNKNOWN=0, CLEAR=1, TRIPPED=2 |
-| `/mongla/state.battery_voltage` | Electronics battery, not the thruster pack |
+| `/arati/thruster_pack` (`sensor_msgs/msg/BatteryState`) | Thruster volts; `present=false` and NaN voltage when unavailable |
+| `/arati/safety` (`arati_interfaces/msg/AratiSafety`) | `kill_switch`: UNKNOWN=0, CLEAR=1, TRIPPED=2 |
+| `/arati/state.battery_voltage` | Electronics battery, not the thruster pack |
 | `SrotFC.check_thruster_power()` | Allows known live power; refuses known CUT and, by default, UNKNOWN |
 
-Mongla cross-checks `KILL` against battery-instance-1 availability before
+Arati cross-checks `KILL` against battery-instance-1 availability before
 calling it clear. Its `allow_unknown_kill_switch` override is an explicit
 bench escape hatch, not required for integration. No new ROS message, ESP-NOW
 listener, protocol mirror or companion motion controller is needed.
@@ -116,8 +116,8 @@ listener, protocol mirror or companion motion controller is needed.
 Disarmed checks on the companion:
 
 ```bash
-ros2 topic echo /mongla/thruster_pack
-ros2 topic echo /mongla/safety
+ros2 topic echo /arati/thruster_pack
+ros2 topic echo /arati/safety
 ```
 
 With the normal bring-up running and propulsion isolated, observe magnet
@@ -146,13 +146,13 @@ reconstructs `BATTERY_STATUS` id 1 when `aux_mv` is nonzero and emits `KILL`
 from the flag. Its slow radio publication is not the direct-USB rate. In
 particular, a bridge `KILL=0` alone does not prove power is live; use battery
 availability and link freshness. LoRa is a parallel operator path, not an
-extra hop between Mongla and Hengla.
+extra hop between Arati and Hengla.
 
 ## Acceptance and boundaries
 
 The local physical cut operates through a loss of ROS, MAVLink, LoRa or ESP-NOW.
 Hengla's fresh-kill pre-arm check refuses arming with `ARMING_CHECK=1` when the
-Hall board reports power cut. Mongla also applies its host arm gate.
+Hall board reports power cut. Arati also applies its host arm gate.
 Telemetry reports the commanded MOSFET state. Drain voltage/current require
 independent measurement. Software can remain armed during a physical cut.
 Runtime output inhibition and re-arm latching remain tracked in Hengla issue #41.

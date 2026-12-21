@@ -42,7 +42,7 @@ magnet, a MOSFET, a battery or a radio receiver.
 ## Integration evidence
 
 The [integration guide](INTEGRATION.md) follows the current receiver, MAVLink
-publisher, LoRa bridge and Mongla adapter source. Existing companion tests
+publisher, LoRa bridge and Arati adapter source. Existing companion tests
 cover battery-instance separation, expiry and the CUT/CLEAR/UNKNOWN arm gate.
 Their passing results establish software-contract compatibility, not a live
 C3-to-Hengla-to-ROS radio/USB run.
@@ -54,7 +54,7 @@ C3-to-Hengla-to-ROS radio/USB run.
   reset/brownout behavior and the physical gate pulldown.
 - Cold boots with D0/GPIO2 connected to the measurement divider.
 - Live reception on Hengla, Battery 2 and kill indication on Bondor, and
-  `/mongla/thruster_pack` plus `/mongla/safety` on the ROS companion.
+  `/arati/thruster_pack` plus `/arati/safety` on the ROS companion.
 - Sender shutdown and invalid-voltage tests through the whole stack,
   including the receiver and host's separate freshness windows.
 
