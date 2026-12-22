@@ -281,3 +281,11 @@ The user retired `r_n_d`. Contributions to independently owned projects such
 as `arati_ws` go through a fork and a PR to their `main`; their maintainers
 review and merge them. Preserve the shared wire contract and describe any
 cross-repository impact in the commit and integration documentation.
+
+## Licence
+
+[Apache License 2.0](LICENSE). Copyright 2026 Rakibul Islam and Muhammad Fahim Faisal (Compasless).
+
+Use it, change it, sell what you build with it. Keep the copyright and [NOTICE](NOTICE), and say what you changed. The licence doesn't cover the Compasless, SROT, Hengla or Bondor names, beyond saying where the code came from.
+
+It comes with no warranty. This code moves real thrusters: what you build with it, and what that does, is your responsibility and not ours.
