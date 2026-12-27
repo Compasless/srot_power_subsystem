@@ -35,7 +35,7 @@ exception is raised, the vehicle just behaves wrong.
    `MAV_CMD_SROT_MOVE = 31000`; the `SROT_MOVE` p1 type codes and their ordering; the
    `FlightMode` integers; `PCA_RELAY_BASE_CH = 8`; `MAVLINK_BAUD = 115200`;
    `GCS_FAILSAFE_MS = 5000`.
-   `duburi_ws` mirrors all of these in `fc/srot_protocol.py` and has a test
+   `arati_ws` mirrors all of these in `fc/srot_protocol.py` and has a test
    (`test_srot_protocol_drift.py`) that **reads this repo's headers directly** and fails on
    divergence. That test is the safety net — do not defeat it, and do expect it to catch you.
 
